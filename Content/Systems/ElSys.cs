@@ -1,4 +1,8 @@
-﻿using Newtonsoft.Json;
+﻿using MFM.Content.Items;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Newtonsoft.Json;
+using ReLogic.Content;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -11,14 +15,24 @@ using Terraria.GameContent.Creative;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
-using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
-using MFM.Content.Items;
 
 namespace MFM.Content.Systems
 {
-    public class ElSys : ModSystem
+    public class ElSys : ModSystem // глобальный класс для управления всей электрической системой, хранит все устройства и связи между ними, отвечает за сохранение/загрузку данных и отрисовку проводов
     {
+
+        private static Asset<Texture2D> wireTexture;
+
+        public override void Load()
+        {
+            if (!Main.dedServ)
+            {
+                wireTexture = ModContent.Request<Texture2D>("MFM/Content/Assets/WhitePixel");
+            }
+        }
+
+        
+
         public Dictionary<Point16, Device> devices = new Dictionary<Point16, Device>(); // все устройства в мире
 
         public override void OnWorldLoad()
@@ -85,49 +99,228 @@ namespace MFM.Content.Systems
             }
         }
 
-        public override void PostDrawTiles() // отрисовка проводов
+                      
+
+        public override void PostDrawTiles() // класс который выызввется после отрисовки всех тайлов, здесь мы будем рисовать провода между устройствами
         {
-            if (Main.gameMenu) return; // Не рисуем в меню
-            if (devices.Count == 0) return;
+            if (wireTexture == null || Main.dedServ) return;
 
-            Main.spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+            SpriteBatch spriteBatch = Main.spriteBatch;
+            spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, Main.DefaultSamplerState, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.ZoomMatrix);
 
-            // Рисуем установленные связи
+            var drawnConnections = new HashSet<Tuple<Device, Device>>();
+
+            foreach (var kvp in devices)
+            {
+                Device deviceA = kvp.Value;
+                Vector2 posA = new Vector2(deviceA.pos.X * 16 + 8, deviceA.pos.Y * 16 + 8); 
+
+                foreach (Device deviceB in deviceA.connected)
+                {
+                    if (drawnConnections.Contains(new Tuple<Device, Device>(deviceA, deviceB)) ||
+                        drawnConnections.Contains(new Tuple<Device, Device>(deviceB, deviceA)))
+                    {
+                        continue;
+                    }
+
+                    Vector2 posB = new Vector2(deviceB.pos.X * 16 + 8, deviceB.pos.Y * 16 + 8); 
+
+                    if (Vector2.Distance(posA, posB) > 50 * 16) continue;
+                    DrawHangingWire(spriteBatch, posA, posB);
+                    drawnConnections.Add(new Tuple<Device, Device>(deviceA, deviceB));
+                }
+            }
+
+            //DrawTerminals(spriteBatch);
+
+            spriteBatch.End();
+
+            if (!Main.dedServ) // отрисовка искр
+            {
+                UpdateSparks();
+            }
+        }
+
+        private void DrawHangingWire(SpriteBatch spriteBatch, Vector2 startPos, Vector2 endPos) // метод для отрисовки провода между двумя точками, с эффектом колебания от ветра и провисания, используя кривые Безье
+        {
+            float dist = Vector2.Distance(startPos, endPos);
+
+            float speed1 = 2.0f;
+            float speed2 = 0.7f; // Период колебаний
+            float amplitude = 4.0f;  // Амплитуда колебаний
+
+            float phase = startPos.X * 0.1f;
+
+            float windWait = (float)(Math.Sin(Main.GlobalTimeWrappedHourly * speed1) * 0.7f +
+                         Math.Sin(Main.GlobalTimeWrappedHourly * speed2) * 0.3f) * amplitude;
+
+            Vector2 midPoint = (startPos + endPos) / 2f;
+            float sag = 12f + (dist * 0.08f);
+            Vector2 controlPoint = new Vector2(midPoint.X, midPoint.Y + sag + windWait);
+
+            int segments = 16;
+            Vector2 previousPoint = startPos;
+
+
+            for (int i = 1; i <= segments; i++)
+            {
+                float t = (float)i / segments;
+                Vector2 currentPoint = GetQuadraticBezierPoint(startPos, controlPoint, endPos, t);
+
+                DrawLine(spriteBatch, previousPoint, currentPoint, Color.Black * 0.5f, 4f);
+
+                Color mainColor = new Color(40, 40, 45); // Темный кабель
+                DrawLine(spriteBatch, previousPoint, currentPoint, mainColor, 2f);
+
+                
+                
+
+                previousPoint = currentPoint;
+            }
+        }
+
+
+        
+
+        public void DrawTerminals(SpriteBatch spriteBatch) // отрисовка клеммы на устройствах, там где к ним подключаются провода
+        {
+            var textureAsset = ModContent.Request<Texture2D>("MFM/Content/Assets/Terminal");
+            if (!textureAsset.IsLoaded) return; 
+
+            Texture2D terminalTex = textureAsset.Value;
+
+            foreach (var dev in devices.Values)
+            {
+                Vector2 attachPoint = GetAttachPoint(dev);
+                Vector2 drawPos = attachPoint - Main.screenPosition;
+
+
+                spriteBatch.Draw(
+                    terminalTex,
+                    drawPos,
+                    null,
+                    Color.White,
+                    0f,
+                    terminalTex.Size() / 2f,
+                    1f, 
+                    SpriteEffects.None,
+                    0f
+                );
+            }
+        }
+
+        
+        private Vector2 GetQuadraticBezierPoint(Vector2 a, Vector2 c, Vector2 b, float t) // Метод для получения точки на кривой Безье, которая используется для отрисовки провода
+        {
+            // Формула: (1-t)^2 * A + 2(1-t) * t * C + t^2 * B
+            float u = 1 - t;
+            float tt = t * t;
+            float uu = u * u;
+            Vector2 p = uu * a;
+            p += 2 * u * t * c;
+            p += tt * b;
+            return p;
+        }
+
+        // Метод для рисования простой прямой линии между двумя точками
+        private void DrawLine(SpriteBatch spriteBatch, Vector2 start, Vector2 end, Color color, float thickness)
+        {
+            Vector2 edge = end - start;
+            float length = edge.Length();
+            float angle = (float)Math.Atan2(edge.Y, edge.X);
+
+            spriteBatch.Draw(wireTexture.Value,
+                start - Main.screenPosition, 
+                null,
+                color,
+                angle,
+                Vector2.Zero,
+                new Vector2(length / 2f, thickness / 2f), 
+                SpriteEffects.None,
+                0f);
+        }
+
+        public override void PostUpdateEverything()
+        {
             foreach (var device in devices.Values)
             {
-                foreach (var neighbor in device.connected)
+                device.Update();
+            }
+
+            //if (!Main.dedServ) // Искры нужны только на клиенте, не на сервере
+            //{
+            //    UpdateSparks();
+            //}
+        }
+
+
+        private void UpdateSparks() // создание искр
+        {
+            foreach (var kvp in devices)
+            {
+                Device dev = kvp.Value;
+
+                if (Main.rand.NextBool(400) && dev.GetPureConstantBalance() > 0)
                 {
-                    if (device.id < neighbor.id)
+                    SpawnElectricSpark(GetAttachPoint(dev));
+                }
+
+                foreach (var target in dev.connected)
+                {
+                    if (dev.pos.X < target.pos.X || (dev.pos.X == target.pos.X && dev.pos.Y < target.pos.Y))
                     {
-                        DrawConnection(device.pos.ToVector2() * 16 + new Vector2(8, 8), neighbor.pos.ToVector2() * 16 + new Vector2(8, 8), Color.Yellow * 0.7f);
+                        if (Main.rand.NextBool(700) && dev.GetPureConstantBalance() > 0) 
+                        {
+                            float t = Main.rand.NextFloat();
+                            Vector2 sparkPos = GetBezierPoint(t, GetAttachPoint(dev), GetAttachPoint(target));
+
+                            SpawnElectricSpark(sparkPos);
+                        }
                     }
                 }
             }
+        }
 
-            // отрисока "призрачного" провода при соединении через Connector
-            if (Main.LocalPlayer.HeldItem.type == ModContent.ItemType<Connector>())
+        private void SpawnElectricSpark(Vector2 pos)
+        {
+            int dustType = DustID.Electric;
+
+            for (int i = 0; i < 3; i++) 
             {
-                var connector = Main.LocalPlayer.HeldItem.ModItem as Connector;
-                if (connector.choosenDevice != null)
-                {
-                    Vector2 start = connector.choosenDevice.pos.ToVector2() * 16 + new Vector2(8, 8);
-                    Vector2 end = Main.MouseWorld;
-                    DrawConnection(start, end, Color.White * 0.5f);
-                }
+                Dust d = Dust.NewDustPerfect(pos, dustType, Main.rand.NextVector2Circular(2f, 2f), 100, default, 0.7f);
+                d.noGravity = true;
+                d.velocity *= 1.5f;
             }
 
-            Main.spriteBatch.End();
+            if (Main.rand.NextBool(10))
+            {
+                Terraria.Audio.SoundEngine.PlaySound(SoundID.Item10 with { Volume = 0.2f, Pitch = 0.5f }, pos);
+            }
         }
 
-        private void DrawConnection(Vector2 start, Vector2 end, Color color) // рисоваие линии
+        public Vector2 GetAttachPoint(Device dev)
         {
-            Vector2 screenStart = start - Main.screenPosition;
-            Vector2 screenEnd = end - Main.screenPosition;
-            float dist = Vector2.Distance(screenStart, screenEnd);
-            float rot = (screenEnd - screenStart).ToRotation();
+            Vector2 basePos = new Vector2(dev.pos.X * 16 + 8, dev.pos.Y * 16 + 8);
 
-            Main.spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, screenStart, new Rectangle(0, 0, 1, 1), color, rot, Vector2.Zero, new Vector2(dist, 2f), SpriteEffects.None, 0);
+            if (dev is PoleDevice)
+            {
+                return basePos + new Vector2(0, -12);
+            }
+
+            if (dev is SolarDevice)
+            {
+                return basePos + new Vector2(0, -4);
+            }
+
+            return basePos;
         }
-    }
+
+        public Vector2 GetBezierPoint(float t, Vector2 start, Vector2 end)
+        {
+            Vector2 control = (start + end) / 2f;
+            control.Y += 24f; 
+            return Vector2.Lerp(Vector2.Lerp(start, control, t), Vector2.Lerp(control, end, t), t);
+        }
+    }                                                                                                                                 
 }
 

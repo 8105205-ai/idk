@@ -5,7 +5,7 @@ using Terraria.ID;
 
 namespace MFM.Content.Items
 {
-    public class LiquidBucket : BucketBase
+    public class LiquidBucket : BucketBase // ведро с нашей жидкостью
     {
         public LiquidBucket()
         {

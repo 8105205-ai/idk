@@ -11,7 +11,7 @@ using Microsoft.Xna.Framework;
 
 namespace MFM.Content.Tiles
 {
-    public class Cons : BasicDevice
+    public class Cons : BasicDevice // простая нагрузка
     {
         public override void SetStaticDefaults()
         {

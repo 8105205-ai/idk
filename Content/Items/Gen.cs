@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 
 namespace MFM.Content.Items
 {
-    public class Gen : ModItem
+    public class Gen : ModItem // тестовый генератор, который просто генерирует энергию и ничего не потребляет
     {
         public override void SetDefaults()
         {

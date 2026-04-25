@@ -6,11 +6,6 @@ Items: {
 		Tooltip: ""
 	}
 
-	portal_a: {
-		DisplayName: portal_a
-		Tooltip: ""
-	}
-
 	s1: {
 		DisplayName: s1
 		Tooltip: ""
@@ -39,5 +34,116 @@ Items: {
 	Gen: {
 		DisplayName: Gen
 		Tooltip: ""
+	}
+
+	SolarPanel: {
+		DisplayName: Solar Panel
+		Tooltip: ""
+	}
+
+	WindTurbine: {
+		DisplayName: Wind Turbine
+		Tooltip: ""
+	}
+
+	EnergyEraser: {
+		DisplayName: Energy Eraser
+		Tooltip: ""
+	}
+
+	LargeBatteryItem: {
+		DisplayName: Large Battery Item
+		Tooltip: ""
+	}
+
+	MediumBatteryItem: {
+		DisplayName: Medium Battery Item
+		Tooltip: ""
+	}
+
+	SmallBatteryItem: {
+		DisplayName: Small Battery Item
+		Tooltip: ""
+	}
+
+	Tier1ShieldItem: {
+		DisplayName: Tier1 Shield Item
+		Tooltip: ""
+	}
+
+	Tier2ShieldItem: {
+		DisplayName: Tier2 Shield Item
+		Tooltip: ""
+	}
+
+	Tier3ShieldItem: {
+		DisplayName: Tier3 Shield Item
+		Tooltip: ""
+	}
+
+	ScreenItem: {
+		DisplayName: Screen Item
+		Tooltip: ""
+	}
+
+	PoleItem: {
+		DisplayName: Pole Item
+		Tooltip: ""
+	}
+
+	SwitchItem: {
+		DisplayName: Switch Item
+		Tooltip: ""
+	}
+
+	VacuumItem: {
+		DisplayName: Vacuum Item
+		Tooltip: ""
+	}
+
+	TurretItem1: {
+		DisplayName: Turret Item1
+		Tooltip: ""
+	}
+
+	TurretItem2: {
+		DisplayName: Turret Item2
+		Tooltip: ""
+	}
+
+	TurretItem3: {
+		DisplayName: Turret Item3
+		Tooltip: ""
+	}
+
+	TurretItem4: {
+		DisplayName: Turret Item4
+		Tooltip: ""
+	}
+}
+
+Tiles: {
+	Tier1ShieldTile.MapEntry: Tier1 Shield Tile
+	Tier2ShieldTile.MapEntry: Tier2 Shield Tile
+	Tier3ShieldTile.MapEntry: Tier3 Shield Tile
+	ScreenTile.MapEntry: Screen Tile
+	PoleTile.MapEntry: Pole Tile
+	VacuumTile.MapEntry: Vacuum Tile
+}
+
+Buffs: {
+	ShieldBuffTier1: {
+		DisplayName: Shield Buff Tier1
+		Description: Mods.MFM.Buffs.ShieldBuffTier1.Description
+	}
+
+	ShieldBuffTier2: {
+		DisplayName: Shield Buff Tier2
+		Description: Mods.MFM.Buffs.ShieldBuffTier2.Description
+	}
+
+	ShieldBuffTier3: {
+		DisplayName: Shield Buff Tier3
+		Description: Mods.MFM.Buffs.ShieldBuffTier3.Description
 	}
 }

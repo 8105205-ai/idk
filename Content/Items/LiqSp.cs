@@ -12,7 +12,7 @@ using MFM.Content.Liqs;
 
 namespace MFM.Content.Items
 {
-    internal class LiqSp : ModItem
+    internal class LiqSp : ModItem // тестовый спавнер жидкости, который при использовании заливает водой целый блок
     {
         public override void SetDefaults()
         {

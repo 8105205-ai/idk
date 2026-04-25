@@ -7,7 +7,7 @@ using Terraria.ModLoader;
 
 namespace MFM.Content.Items
 {
-    public class Cons : ModItem
+    public class Cons : ModItem // тестовый потребитель 
     {
         public override void SetDefaults()
         {

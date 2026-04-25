@@ -8,7 +8,7 @@ using Terraria.ModLoader;
 namespace MFM.Content.Items
 {
    
-    public abstract class BucketBase : ModItem
+    public abstract class BucketBase : ModItem // базовый класс для всех ведер, которые могут быть использованы для заполнения жидкостью
     {
         public int BucketLiquidType = ItemID.EmptyBucket;
 

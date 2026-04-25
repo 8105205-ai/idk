@@ -11,13 +11,13 @@ using Microsoft.Xna.Framework;
 
 namespace MFM.Content.Tiles
 {
-    public class Gen : BasicDevice
+    public class Gen : BasicDevice // тестовый генератор
     {
         public override void SetStaticDefaults()
         {
             base.SetStaticDefaults();
             name = "Gen"; 
-            power = 10;
+            power = 100000;
             DustType = DustID.Stone;
             AddMapEntry(new Color(200, 200, 200));
             TileObjectData.newTile.CopyFrom(TileObjectData.Style3x3);

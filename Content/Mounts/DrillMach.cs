@@ -3,7 +3,7 @@ using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace MFM.Content.Mounts {
-    public class DrillMach : ModMount
+    public class DrillMach : ModMount // не реализовано
     {
         public override void SetStaticDefaults()
         {

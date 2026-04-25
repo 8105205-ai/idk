@@ -9,7 +9,7 @@ using Terraria.DataStructures;
 
 namespace MFM.Content.Systems
 {
-    public class Device
+    public class Device // базовый класс для всех устройств, которые могут быть подключены к сети
     {
         public float power;
         public List<Device> connected = new List<Device>();
@@ -27,6 +27,11 @@ namespace MFM.Content.Systems
             this.name = name; 
         }
 
+        public virtual void Update()
+        {
+            
+            
+        }
         public void Connect(Device device)
         {
             if (connected == null || !connected.Contains(device))
@@ -41,30 +46,12 @@ namespace MFM.Content.Systems
             }
         }
 
-        //public void Disconnect(Device device)
-        //{
-        //    connected.Remove(device);
-        //}
 
         public List<Device> allConected()
         {
-            //if (connected == null || connected.Count == 0) return new List<Device> {this};
-            //List<Device> result = new List<Device>();
-            //result.Add(this);
-            //foreach (Device device in connected)
-            //{
-            //    if (visited != null && visited.Contains(device)) continue;
-            //    if (visited == null) visited = new List<Device>();
-            //    visited.Add(device);
-            //    result.AddRange(device.allConected(result.Union(visited).ToList()));
-            //}
-            //return result;
             HashSet<Device> visited = new HashSet<Device>();
-
-            // Очередь для обхода
             Queue<Device> queue = new Queue<Device>();
 
-            // Начинаем с текущего устройства
             queue.Enqueue(this);
             visited.Add(this);
 
@@ -72,9 +59,13 @@ namespace MFM.Content.Systems
             {
                 Device current = queue.Dequeue();
 
+                if (current is SwitchDevice sw && !sw.Enabled)
+                {
+                    continue;
+                }
+
                 foreach (Device neighbor in current.connected)
                 {
-                    // Если мы еще не были у этого соседа — добавляем его в список
                     if (!visited.Contains(neighbor))
                     {
                         visited.Add(neighbor);
@@ -83,7 +74,6 @@ namespace MFM.Content.Systems
                 }
             }
 
-            // Превращаем HashSet обратно в список и возвращаем
             return visited.ToList();
         }
 
@@ -94,9 +84,19 @@ namespace MFM.Content.Systems
             foreach (Device device in con)
             {
                 spower += device.power;
-                Main.NewText(device.name+device.id+": "+device.power); //del
             }
             return spower;
+        }
+
+        public float GetPureConstantBalance()
+        {
+            float sum = 0;
+            var net = this.allConected();
+            foreach (var d in net)
+            {
+                if (!(d is BatteryDevice)) sum += d.power;
+            }
+            return sum;
         }
 
         public bool isActive()
